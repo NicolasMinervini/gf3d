@@ -39,6 +39,7 @@ C:\git\3D-Game\gf3d\src\gf3d_debug.c;C:\git\3D-Game\gf3d\win\win\x64\Debug\gf3d_
 C:\git\3D-Game\gf3d\src\gf3d_device.c;C:\git\3D-Game\gf3d\win\win\x64\Debug\gf3d_device.obj
 C:\git\3D-Game\gf3d\src\gf3d_extensions.c;C:\git\3D-Game\gf3d\win\win\x64\Debug\gf3d_extensions.obj
 C:\git\3D-Game\gf3d\src\gf3d_gltf_parse.c;C:\git\3D-Game\gf3d\win\win\x64\Debug\gf3d_gltf_parse.obj
+C:\git\3D-Game\gf3d\src\gf3d_mesh.c;C:\git\3D-Game\gf3d\win\win\x64\Debug\gf3d_mesh.obj
 C:\git\3D-Game\gf3d\src\gf3d_obj_load.c;C:\git\3D-Game\gf3d\win\win\x64\Debug\gf3d_obj_load.obj
 C:\git\3D-Game\gf3d\src\gf3d_pipeline.c;C:\git\3D-Game\gf3d\win\win\x64\Debug\gf3d_pipeline.obj
 C:\git\3D-Game\gf3d\src\gf3d_shaders.c;C:\git\3D-Game\gf3d\win\win\x64\Debug\gf3d_shaders.obj

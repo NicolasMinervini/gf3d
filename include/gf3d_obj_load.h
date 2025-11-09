@@ -2,6 +2,8 @@
 #define __GF3D_OBJ_LOAD_H__
 
 #include "gf3d_mesh.h"
+#include "gf3d_swapchain.h"
+
 
 struct ObjData_S
 {    
