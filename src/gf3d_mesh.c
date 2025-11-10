@@ -8,6 +8,7 @@
 #include "gf3d_commands.h"
 #include "gf3d_obj_load.h"
 #include "gf3d_camera.h"
+#include "simple_logger.h"
 
 #define MESH_ATTRIBUTE_COUNT 2
 
@@ -42,6 +43,8 @@ MeshUBO gf2d_sprite_get_uniform_buffer(
 
 void gf3d_mesh_create_vertex_buffer(Mesh* mesh);
 void gf3d_mesh_delete(Mesh* mesh);
+VkVertexInputBindingDescription* gf3d_mesh_manager_get_bind_description();
+void gf3d_mesh_setup_face_buffers(MeshPrimitive* prim);
 
 static MeshManager mesh_manager = { 0 };
 
@@ -74,14 +77,13 @@ void gf3d_mesh_init(Uint32 mesh_max)
     Uint32 count = 0;
     if (mesh_max == 0)
     {
-        slog("cannot intilizat sprite manager for 0 sprites");
+        slog("cannot intilizat mesh manager for 0 sprites");
         return;
     }
     mesh_manager.chain_length = gf3d_swapchain_get_chain_length();
     mesh_manager.mesh_list = (Mesh*)gfc_allocate_array(sizeof(Mesh), mesh_max);
     mesh_manager.mesh_count = mesh_max;
     mesh_manager.device = gf3d_vgraphics_get_default_logical_device();
-
     gf3d_mesh_get_attribute_descriptions(&count);
     mesh_manager.pipe = gf3d_pipeline_create_from_config(
         gf3d_vgraphics_get_default_logical_device(),
@@ -134,6 +136,27 @@ void gf3d_mesh_delete(Mesh* mesh)
     memset(mesh, 0, sizeof(mesh));
 }
 
+VkVertexInputBindingDescription* gf3d_mesh_get_bind_description() {
+    return &mesh_manager.bindingDescription;
+}
+
+void gf3d_mesh_create_vertex_buffer(Mesh* mesh) {
+    int i, c;
+    MeshPrimitive* prim;
+    if (!mesh)return;
+    c = gfc_list_count(mesh->primitives);
+    for (i = 0;i < c; i++)
+    {
+        prim = gfc_list_nth(mesh->primitives, i);
+        if (!prim)continue;
+        gf3d_mesh_create_vertex_buffer_from_vertices(prim);
+    }
+}
+
+Mesh* gf3d_mesh_load_obj(const char* filename) {
+    return gf3d_obj_load_from_file(filename);
+}
+
 MeshPrimitive* gf3d_mesh_primitive_new()
 {
     MeshPrimitive *mp = gfc_allocate_array(sizeof(MeshPrimitive), 1);
@@ -162,8 +185,21 @@ void gf3d_mesh_submit_pipe_commands()
 
 VkCommandBuffer gf3d_mesh_get_model_command_buffer()
 {
-    slog("TODO: gf3d_mesh_get_model_command_buffer");
+    //slog("TODO: gf3d_mesh_get_model_command_buffer");
     return NULL;
+}
+
+void gf3d_mesh_primitive_queue_render(MeshPrimitive* prim, Pipeline* pipe, void* uboData, Texture* texture)
+{
+    if ((!prim) || (!pipe) || (!uboData))return;
+    if (!texture)texture = &mesh_manager.defaultTexture;
+    gf3d_pipeline_queue_render(
+        pipe,
+        prim->vertexBuffer,
+        prim->vertexCount,
+        prim->faceBuffer,
+        uboData,
+        texture);
 }
 
 void gf3d_mesh_queue_render(Mesh* mesh, Pipeline* pipe, void* uboData, Texture* texture)
@@ -182,6 +218,10 @@ void gf3d_mesh_queue_render(Mesh* mesh, Pipeline* pipe, void* uboData, Texture* 
 
 //####################################################################
 
+Pipeline* gf3d_mesh_get_pipeline() {
+    return mesh_manager.pipe;
+}
+
 void gf3d_mesh_render_generic(Mesh* mesh, Pipeline* pipe, VkDescriptorSet* descriptorSet)
 {
     if (!mesh)
@@ -194,9 +234,21 @@ void gf3d_mesh_render_generic(Mesh* mesh, Pipeline* pipe, VkDescriptorSet* descr
     for (int i = 0;i < primitiveCount;i++) {
         primitive = gfc_list_get_nth(mesh->primitives, i);
         if (primitive == NULL) { continue; }
-        //gf3d_pipeline_queue_render(mesh_manager.pipe, primitive->vertexBuffer, primitive->vertexCount, );
         gf3d_pipeline_call_render(pipe, descriptorSet, primitive->vertexBuffer, primitive->vertexCount, primitive->faceBuffer);
     }
+}
+
+MeshUBO gf3d_mesh_get_ubo(GFC_Matrix4 modelMat, GFC_Color colorMod) {
+    ModelViewProjection viewProjection = gf3d_vgraphics_get_mvp();
+    MeshUBO ubo = { 0 };
+    
+    gfc_matrix4_copy(ubo.model, modelMat);
+    gfc_matrix4_copy(ubo.view, viewProjection.view);
+    gfc_matrix4_copy(ubo.proj, viewProjection.proj);
+    gfc_vector4d_copy(ubo.color, gfc_color_to_vector4(colorMod));
+    //ubo.camera = gfc_vector3dw(gf3d_camera_get_position(), 1.0);
+
+    return ubo;
 }
 
 void gf3d_mesh_render(Mesh* mesh, VkCommandBuffer commandBuffer, VkDescriptorSet* descriptorSet)
@@ -215,17 +267,40 @@ void gf3d_mesh_render(Mesh* mesh, VkCommandBuffer commandBuffer, VkDescriptorSet
     }
 }
 
-void gf3d_mesh_primitive_queue_render(MeshPrimitive* prim, Pipeline* pipe, void* uboData, Texture* texture)
-{
-    if ((!prim) || (!pipe) || (!uboData))return;
-    if (!texture)texture = &mesh_manager.defaultTexture;
-    gf3d_pipeline_queue_render(
-        pipe,
-        prim->vertexBuffer,
-        prim->vertexCount,
-        prim->faceBuffer,
-        uboData,
-        texture);
+void gf3d_mesh_create_vertex_buffer_from_vertices(MeshPrimitive* primitive) {
+    void* data = NULL;
+    VkDevice dev = gf3d_vgraphics_get_default_logical_device();
+    Vertex* v;
+    Face* f;
+    Uint32 vc;
+    Uint32 fc;
+    size_t bufferSize;
+    VkBuffer stagingBuffer;
+    VkDeviceMemory stagingBufferMemory;
+
+    if (!primitive) {
+        slog("mfw no primitive :(");
+        return;
+    }
+
+    v = primitive->objData->vertices;
+    f = primitive->objData->outFace;
+    vc = primitive->objData->face_vert_count;
+    fc = primitive->objData->face_count;
+    
+    bufferSize = sizeof(Vertex) * vc;
+
+    gf3d_buffer_create(bufferSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, &stagingBuffer, &stagingBufferMemory);
+    vkMapMemory(dev, stagingBufferMemory, 0, bufferSize, 0, &data);
+    memcpy(data, v, (size_t)bufferSize);
+    vkUnmapMemory(dev, stagingBufferMemory);
+    gf3d_buffer_create(bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, &primitive->vertexBuffer, &primitive->vertexBufferMemory);
+    gf3d_buffer_copy(stagingBuffer, primitive->vertexBuffer, bufferSize);
+    vkDestroyBuffer(dev, stagingBuffer, NULL);
+    vkFreeMemory(dev, stagingBufferMemory, NULL);
+    primitive->vertexCount = vc;
+    primitive->faceCount = fc;
+    gf3d_mesh_setup_face_buffers(primitive);
 }
 
 void gf3d_mesh_draw(Mesh* mesh, GFC_Matrix4 modelMat, GFC_Color mod, Texture* texture, GFC_Vector3D lightPos, GFC_Color lightColor)
@@ -237,7 +312,8 @@ void gf3d_mesh_draw(Mesh* mesh, GFC_Matrix4 modelMat, GFC_Color mod, Texture* te
     gf3d_vgraphics_get_view(&ubo.view);
     gf3d_vgraphics_get_projection_matrix(&ubo.proj);
 
-    ubo.color = gfc_color_to_vector4f(mod);
+    ubo.color = gfc_color_to_vector4(GFC_COLOR_WHITE);
+    //ubo.color = gfc_color_to_vector4f(mod);
     //ubo.lightColor = gfc_color_to_vector4f(lightColor);
     //ubo.lightPos = gfc_vector3dw(lightPos, 1.0);
     //ubo.camera = gfc_vector3dw(gf3d_camera_get_position(), 1.0);
@@ -294,8 +370,8 @@ void gf3d_mesh_setup_face_buffers(MeshPrimitive* prim)
     VkDeviceMemory stagingBufferMemory;
 
     if ((!prim) || (!prim->objData))return;
-    //faces = prim->objData->outFace;
-    //fcount = prim->objData->face_count;
+    faces = prim->objData->outFace;
+    fcount = prim->objData->face_count;
     if ((!faces) || (!fcount))return;
     bufferSize = sizeof(Face) * fcount;
 

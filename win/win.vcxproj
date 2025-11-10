@@ -261,6 +261,7 @@
     <None Include="..\config\audio.cfg" />
     <None Include="..\config\font.cfg" />
     <None Include="..\config\input.cfg" />
+    <None Include="..\config\mesh_pipeline.cfg" />
     <None Include="..\config\model_pipeline.cfg" />
     <None Include="..\config\overlay_pipeline.cfg" />
     <None Include="..\config\setup.cfg" />
@@ -271,6 +272,8 @@
     <None Include="..\models\susanne.json" />
     <None Include="..\shaders\mesh.frag" />
     <None Include="..\shaders\mesh.vert" />
+    <None Include="..\shaders\mesh_frag.spv" />
+    <None Include="..\shaders\mesh_vert.spv" />
     <None Include="..\shaders\sprite.frag" />
     <None Include="..\shaders\sprite.vert" />
     <None Include="..\shaders\sprite_frag.spv" />

@@ -167,7 +167,6 @@ ObjData *gf3d_obj_load_from_file(const char *filename)
     
     gf3d_obj_load_get_data_from_file(obj, mem,fileSize);
     
-    
     gf3d_obj_get_bounds(obj);
     gf3d_obj_load_reorg(obj);
     return obj;
@@ -192,6 +191,7 @@ void gf3d_obj_get_counts_from_file(ObjData *obj, const char *mem,size_t fileSize
     {
         c = strchr(p,'\n');//go to the end of line
         p = c + 1;//and then the next line
+        
         switch(buf[0])
         {
             case 'v':

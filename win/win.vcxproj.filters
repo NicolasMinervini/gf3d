@@ -392,5 +392,14 @@
     <None Include="..\config\model_pipeline.cfg">
       <Filter>config</Filter>
     </None>
+    <None Include="..\config\mesh_pipeline.cfg">
+      <Filter>config</Filter>
+    </None>
+    <None Include="..\shaders\mesh_frag.spv">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="..\shaders\mesh_vert.spv">
+      <Filter>shaders</Filter>
+    </None>
   </ItemGroup>
 </Project>

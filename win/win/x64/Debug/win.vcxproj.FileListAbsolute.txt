@@ -1,0 +1,3 @@
+C:\git\3D-Game\gf3d\win\win\x64\Debug\win.vcxproj.MdMergeInputs.cache
+C:\git\3D-Game\gf3d\win\win\x64\Debug\win.vcxproj.cppwinrt_plat.cache
+C:\git\3D-Game\gf3d\win\win\x64\Debug\win.vcxproj.cppwinrt_comp.cache
