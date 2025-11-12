@@ -20,6 +20,7 @@
 #include "gf3d_pipeline.h"
 #include "gf3d_swapchain.h"
 #include "gf3d_mesh.h"
+#include "gf3d_camera.h"
 
 extern int __DEBUG;
 
@@ -40,47 +41,79 @@ int main(int argc,char *argv[])
 {
     //local variables
     Sprite *bg;
-    Mesh *test;
+    Mesh *test, *worldMesh;
+    GFC_Matrix4 mat;
+    GFC_Matrix4 matrix4id;
+    Texture *testTexture, *worldTexture;
+    GFC_Vector3D camPos = gfc_vector3d(-30,0,15);
+    GFC_Vector3D lightPos = gfc_vector3d(0.0, -1.0, 0.0);
+    GFC_Vector3D movePos;
+    float theta = 0.05;
+
     //initializtion    
     parse_arguments(argc,argv);
     init_logger("gf3d.log",0);
     slog("gf3d begin");
+    
     //gfc init
     gfc_input_init("config/input.cfg");
     gfc_config_def_init();
     gfc_action_init(1024);
+    
     //gf3d init
+    slog("gf3d init");
     gf3d_vgraphics_init("config/setup.cfg");
-    gf3d_mesh_init(2048);
     gf2d_font_init("config/font.cfg");
     gf2d_actor_init(1000);
+    slog("game init");
     
     //game init
     srand(SDL_GetTicks());
     slog_sync();
-    bg = gf2d_sprite_load_image("images/bg_flat.png");
 
-    test = gf3d_mesh_load_obj("models/terrain.obj");
+    gfc_matrix4_identity(mat);
+    gfc_matrix4_identity(matrix4id);
+
+    bg = gf2d_sprite_load_image("images/bg_flat.png");
+    test = gf3d_mesh_load_obj("models/Tonk.obj");
+    worldMesh = gf3d_mesh_load_obj("models/terrain2.obj");
+
+    testTexture = gf3d_texture_load("images/default.png");
+    worldTexture = gf3d_texture_load("images/testworld.png");
+
+    gf3d_camera_set_position(camPos);
+    movePos = gfc_vector3d(0,0,0.1);
 
     gf2d_mouse_load("actors/mouse.actor");
     slog("beginning the main loop!");
-    // main game loop    
+    slog_sync();
+    // main game loop 
+    gf3d_camera_look_at(gfc_vector3d(0, 0, 0), &camPos);
     while(!_done)
     {
         gfc_input_update();
         gf2d_mouse_update();
         gf2d_font_update();
-        //camera updaes
+
+        gfc_matrix4_rotate_z(mat, mat, theta);
+        gfc_matrix4_translate(mat, mat, movePos);
+ 
+        //camera updates
+        gf3d_camera_look_at(gfc_vector3d(mat[3][0], mat[3][1], mat[3][2]), &camPos);
+        gf3d_camera_update_view();
+
         gf3d_vgraphics_render_start();
                 //3D draws ##########################################################################################
-                // TODO: find a way to draw the mesh without the program fucking crashing
-                //gf3d_mesh_render(test, NULL, NULL);
+                gf3d_mesh_draw(test, mat, GFC_COLOR_WHITE, testTexture, lightPos, GFC_COLOR_WHITE);
+                gf3d_mesh_draw(worldMesh, matrix4id, GFC_COLOR_WHITE, worldTexture, lightPos, GFC_COLOR_WHITE);
+
                 //2D draws
                 //gf2d_sprite_draw_image(bg,gfc_vector2d(0,0));
                 gf2d_font_draw_line_tag("ALT+F4 to exit",FT_H1,GFC_COLOR_WHITE, gfc_vector2d(10,10));
                 gf2d_mouse_draw();
         gf3d_vgraphics_render_end();
         if (gfc_input_command_down("exit"))_done = 1; // exit condition
+        slog_sync();
         game_frame_delay();
     }    
     vkDeviceWaitIdle(gf3d_vgraphics_get_default_logical_device());    

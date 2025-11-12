@@ -6,25 +6,25 @@
 
 #include "gf3d_obj_load.h"
 
-int gf3d_obj_edge_test(ObjData *obj,GFC_Matrix4 offset, GFC_Edge3D e,GFC_Vector3D *contact)
+int gf3d_obj_edge_test(ObjData* obj, GFC_Matrix4 offset, GFC_Edge3D e, GFC_Vector3D* contact)
 {
     int i;
     GFC_Vector4D out;
     GFC_Triangle3D t;
-    if ((!obj)||(!obj->outFace))return 0;
+    if ((!obj) || (!obj->outFace))return 0;
     for (i = 0;i < obj->face_count;i++)
     {
         t.a = obj->faceVertices[obj->outFace[i].verts[0]].vertex;
         t.b = obj->faceVertices[obj->outFace[i].verts[1]].vertex;
         t.c = obj->faceVertices[obj->outFace[i].verts[2]].vertex;
         //apply offset
-        gfc_matrix4_multiply_v(&out,offset,gfc_vector3dw(t.a,0));
+        gfc_matrix4_multiply_v(&out, offset, gfc_vector3dw(t.a, 0));
         t.a = gfc_vector4dxyz(out);
-        gfc_matrix4_multiply_v(&out,offset,gfc_vector3dw(t.b,0));
+        gfc_matrix4_multiply_v(&out, offset, gfc_vector3dw(t.b, 0));
         t.b = gfc_vector4dxyz(out);
-        gfc_matrix4_multiply_v(&out,offset,gfc_vector3dw(t.c,0));
+        gfc_matrix4_multiply_v(&out, offset, gfc_vector3dw(t.c, 0));
         t.c = gfc_vector4dxyz(out);
-        if (gfc_trigfc_angle_edge_test(e,t,contact))return 1;
+        if (gfc_trigfc_angle_edge_test(e, t, contact))return 1;
     }
     return 0;
 }
@@ -142,31 +142,32 @@ void gf3d_obj_get_bounds(ObjData *obj)
     obj->bounds.d -= obj->bounds.z;
 }
 
-ObjData *gf3d_obj_load_from_file(const char *filename)
+ObjData* gf3d_obj_load_from_file(const char* filename)
 {
     ObjData *obj;
     void *mem = NULL;
     size_t fileSize;
-    
-    mem = gfc_pak_file_extract(filename,&fileSize);
-    
+
+    mem = gfc_pak_file_extract(filename, &fileSize);
+
     if (!mem)return NULL;
-        
-    obj = (ObjData*)gfc_allocate_array(sizeof(ObjData),1);
+
+    obj = (ObjData*)gfc_allocate_array(sizeof(ObjData), 1);
     if (!obj)return NULL;
-    
-    gf3d_obj_get_counts_from_file(obj, mem,fileSize);
-    
-    obj->vertices = (GFC_Vector3D *)gfc_allocate_array(sizeof(GFC_Vector3D),obj->vertex_count);
-    obj->normals = (GFC_Vector3D *)gfc_allocate_array(sizeof(GFC_Vector3D),obj->normal_count);
-    obj->texels = (GFC_Vector2D *)gfc_allocate_array(sizeof(GFC_Vector2D),obj->texel_count);
-    
-    obj->faceVerts = (Face *)gfc_allocate_array(sizeof(Face),obj->face_count);
-    obj->faceNormals = (Face *)gfc_allocate_array(sizeof(Face),obj->face_count);
-    obj->faceTexels = (Face *)gfc_allocate_array(sizeof(Face),obj->face_count);
-    
-    gf3d_obj_load_get_data_from_file(obj, mem,fileSize);
-    
+
+    gf3d_obj_get_counts_from_file(obj, mem, fileSize);
+
+    obj->vertices = (GFC_Vector3D*)gfc_allocate_array(sizeof(GFC_Vector3D), obj->vertex_count);
+    obj->normals = (GFC_Vector3D*)gfc_allocate_array(sizeof(GFC_Vector3D), obj->normal_count);
+    obj->texels = (GFC_Vector2D*)gfc_allocate_array(sizeof(GFC_Vector2D), obj->texel_count);
+
+    obj->faceVerts = (Face*)gfc_allocate_array(sizeof(Face), obj->face_count);
+    obj->faceNormals = (Face*)gfc_allocate_array(sizeof(Face), obj->face_count);
+    obj->faceTexels = (Face*)gfc_allocate_array(sizeof(Face), obj->face_count);
+
+    gf3d_obj_load_get_data_from_file(obj, mem, fileSize);
+
+
     gf3d_obj_get_bounds(obj);
     gf3d_obj_load_reorg(obj);
     return obj;
