@@ -24,6 +24,8 @@ typedef struct
     GFC_Matrix4     proj;
     GFC_Vector4D    color;
     GFC_Vector4D    camera;
+    GFC_Vector4D    lightColor;
+    GFC_Vector4D    lightPos;
 }MeshUBO;
 
 typedef struct
@@ -165,6 +167,10 @@ void gf3d_mesh_render_generic(Mesh *mesh,Pipeline *pipe,VkDescriptorSet * descri
  * @note the primitive must have the objData set and it must have be organizes in buffer order
  */
 void gf3d_mesh_create_vertex_buffer_from_vertices(MeshPrimitive *primitive);
+
+void gf3d_mesh_draw(Mesh* mesh, GFC_Matrix4 modelMat, GFC_Color mod, Texture* texture, GFC_Vector3D lightPos, GFC_Color lightColor);
+
+void gf3d_mesh_draw_simple(Mesh* m, GFC_Matrix4 mat);
 
 /**
  * @brief get the pipeline that is used to render basic 3d meshes

@@ -52,15 +52,21 @@ GFC_Vector3D gf3d_camera_get_position() {
 }
 
 GFC_Vector3D gf3d_camera_get_direction() {
-
+    GFC_Vector3D forward = { 0 };
+    gf3d_camera_get_view_vectors(&forward, NULL, NULL);
+    return forward;
 }
 
 GFC_Vector3D gf3d_camera_get_right() {
-
+    GFC_Vector3D right = { 0 };
+    gf3d_camera_get_view_vectors(NULL, &right, NULL);
+    return right;
 }
 
 GFC_Vector3D gf3d_camera_get_up() {
-
+    GFC_Vector3D up = { 0 };
+    gf3d_camera_get_view_vectors(NULL, NULL, &up);
+    return up;
 }
 
 void gf3d_camera_set_position(GFC_Vector3D position) {
@@ -120,11 +126,48 @@ void gf3d_camera_look_at(GFC_Vector3D target, const GFC_Vector3D* position)
 }
 
 GFC_Vector3D gf3d_camera_get_angles() {
+    return gfc_vector3d(-gf3d_camera.rotation.x, -gf3d_camera.rotation.y, -gf3d_camera.rotation.z);
+}
 
+void gf3d_camera_calc_view_vectors()
+{
+    gf3d_camera.forward = gfc_vector3d(0, -1, 0);
+    gf3d_camera.right = gfc_vector3d(1, 0, 0);
+    gf3d_camera.up = gfc_vector3d(0, 0, -1);
+    //snap rotation to reasonable sizes
+    gfc_angle_clamp_radians(&gf3d_camera.rotation.x);
+    gfc_angle_clamp_radians(&gf3d_camera.rotation.y);
+    gfc_angle_clamp_radians(&gf3d_camera.rotation.z);
+    //first rotate by roll
+    gfc_vector3d_rotate_about_y(&gf3d_camera.right, -gf3d_camera.rotation.y);
+    gfc_vector3d_rotate_about_y(&gf3d_camera.up, -gf3d_camera.rotation.y);
+    //then rotate by pitch
+    gfc_vector3d_rotate_about_x(&gf3d_camera.forward, gf3d_camera.rotation.x);
+    gfc_vector3d_rotate_about_x(&gf3d_camera.right, gf3d_camera.rotation.x);
+    gfc_vector3d_rotate_about_x(&gf3d_camera.up, gf3d_camera.rotation.x);
+    //then by yaw
+    gfc_vector3d_rotate_about_z(&gf3d_camera.forward, -gf3d_camera.rotation.z);
+    gfc_vector3d_rotate_about_z(&gf3d_camera.right, -gf3d_camera.rotation.z);
+    gfc_vector3d_rotate_about_z(&gf3d_camera.up, -gf3d_camera.rotation.z);
 }
 
 void gf3d_camera_get_view_vectors(GFC_Vector3D* forward, GFC_Vector3D* right, GFC_Vector3D* up) {
+    gf3d_camera_calc_view_vectors();
+    if (forward)*forward = gf3d_camera.forward;
+    if (right)*right = gf3d_camera.right;
+    if (up)*up = gf3d_camera.up;
+}
 
+void gf3d_camera_yaw(float magnitude) {
+    gf3d_camera.rotation.z -= magnitude;
+}
+
+void gf3d_camera_pitch(float magnitude) {
+    gf3d_camera.rotation.x -= magnitude;
+}
+
+void gf3d_camera_roll(float magnitude){
+    gf3d_camera.rotation.y -= magnitude;
 }
 
 /*eol@eof*/

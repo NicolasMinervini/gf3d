@@ -21,6 +21,9 @@
 #include "gf3d_swapchain.h"
 #include "gf3d_mesh.h"
 #include "gf3d_camera.h"
+#include "gf3d_entity.h"
+#include "player_tank.h"
+#include "tank_dummy.h"
 
 extern int __DEBUG;
 
@@ -40,15 +43,15 @@ void exitGame()
 int main(int argc,char *argv[])
 {
     //local variables
-    Sprite *bg;
-    Mesh *test, *worldMesh;
-    GFC_Matrix4 mat;
+    //Sprite *bg;
+    Mesh *worldMesh;
+    //GFC_Matrix4 mat;
     GFC_Matrix4 matrix4id;
-    Texture *testTexture, *worldTexture;
-    GFC_Vector3D camPos = gfc_vector3d(-30,0,15);
+    Texture *worldTexture;
+    //GFC_Vector3D camPos = gfc_vector3d(0,0,0);
     GFC_Vector3D lightPos = gfc_vector3d(0.0, -1.0, 0.0);
-    GFC_Vector3D movePos;
-    float theta = 0.05;
+    //GFC_Vector3D movePos;
+    //GFC_Vector3D lookDir;
 
     //initializtion    
     parse_arguments(argc,argv);
@@ -65,47 +68,71 @@ int main(int argc,char *argv[])
     gf3d_vgraphics_init("config/setup.cfg");
     gf2d_font_init("config/font.cfg");
     gf2d_actor_init(1000);
-    slog("game init");
+    gf3d_entity_system_init(1000);
     
     //game init
+    slog("game init");
     srand(SDL_GetTicks());
     slog_sync();
 
-    gfc_matrix4_identity(mat);
+    //game setup
     gfc_matrix4_identity(matrix4id);
+    //bg = gf2d_sprite_load_image("images/bg_flat.png");
+    worldMesh = gf3d_mesh_load_obj("models/plane50.obj");
+    worldTexture = gf3d_texture_load("images/ground.png");
 
-    bg = gf2d_sprite_load_image("images/bg_flat.png");
-    test = gf3d_mesh_load_obj("models/Tonk.obj");
-    worldMesh = gf3d_mesh_load_obj("models/terrain2.obj");
-
-    testTexture = gf3d_texture_load("images/default.png");
-    worldTexture = gf3d_texture_load("images/testworld.png");
-
-    gf3d_camera_set_position(camPos);
-    movePos = gfc_vector3d(0,0,0.1);
+    player_spawn();
 
     gf2d_mouse_load("actors/mouse.actor");
     slog("beginning the main loop!");
     slog_sync();
     // main game loop 
-    gf3d_camera_look_at(gfc_vector3d(0, 0, 0), &camPos);
     while(!_done)
     {
         gfc_input_update();
         gf2d_mouse_update();
         gf2d_font_update();
 
-        gfc_matrix4_rotate_z(mat, mat, theta);
-        gfc_matrix4_translate(mat, mat, movePos);
- 
+        /*
+        testRot = 0;
+        lookDir = gf3d_camera_get_direction();
+
+        if (gfc_input_command_held("walkforward")) {
+            movePos.x += moveSpeed * lookDir.x;
+            movePos.y += moveSpeed * lookDir.y;
+        }
+        if (gfc_input_command_held("walkback")) {
+            movePos.x -= moveSpeed * lookDir.x;
+            movePos.y -= moveSpeed * lookDir.y;
+        }
+        if (gfc_input_command_held("walkleft")) {
+            //movePos.x += moveSpeed;
+            testRot += rotationSpeed;
+            gf3d_camera_yaw(rotationSpeed);
+        }
+        if (gfc_input_command_held("walkright")) {
+            //movePos.x -= moveSpeed;
+            testRot -= rotationSpeed;
+            gf3d_camera_yaw(-rotationSpeed);
+        }
+        gfc_matrix4_rotate_z(mat, mat, testRot);
+        gfc_matrix4_set_translate(mat, movePos);
+        */
+
+        gf3d_entity_think_all();
+        gf3d_entity_update_all();
+
         //camera updates
-        gf3d_camera_look_at(gfc_vector3d(mat[3][0], mat[3][1], mat[3][2]), &camPos);
+        //camPos = movePos;
+        //camPos.z = movePos.z + 2.25;
+        //gf3d_camera_set_position(camPos);
+
         gf3d_camera_update_view();
 
         gf3d_vgraphics_render_start();
-                //3D draws ##########################################################################################
-                gf3d_mesh_draw(test, mat, GFC_COLOR_WHITE, testTexture, lightPos, GFC_COLOR_WHITE);
-                gf3d_mesh_draw(worldMesh, matrix4id, GFC_COLOR_WHITE, worldTexture, lightPos, GFC_COLOR_WHITE);
+                //3D draws
+                gf3d_mesh_draw(worldMesh, matrix4id, GFC_COLOR_WHITE, worldTexture, lightPos, GFC_COLOR_WHITE);         //drawing the environment
+                gf3d_entity_draw_all();
 
                 //2D draws
                 //gf2d_sprite_draw_image(bg,gfc_vector2d(0,0));
@@ -113,6 +140,7 @@ int main(int argc,char *argv[])
                 gf2d_mouse_draw();
         gf3d_vgraphics_render_end();
         if (gfc_input_command_down("exit"))_done = 1; // exit condition
+
         slog_sync();
         game_frame_delay();
     }    

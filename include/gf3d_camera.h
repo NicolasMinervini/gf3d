@@ -202,7 +202,6 @@ GFC_Vector3D gf3d_camera_get_right();
  */
 GFC_Vector3D gf3d_camera_get_up();
 
-
 /**
  * @brief explicitely set the camera positon, holding all other parameters the same
  * @param position the new position for the camera

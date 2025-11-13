@@ -10,7 +10,7 @@
 #include "gf3d_camera.h"
 #include "simple_logger.h"
 
-#define MESH_ATTRIBUTE_COUNT 2
+#define MESH_ATTRIBUTE_COUNT 3
 
 extern int __DEBUG;
 
@@ -359,7 +359,7 @@ void gf3d_mesh_setup_face_buffers(MeshPrimitive* prim)
     prim->faceCount = fcount;
     vkDestroyBuffer(device, stagingBuffer, NULL);
     vkFreeMemory(device, stagingBufferMemory, NULL);*/
-
+    
     VkDevice device;
     VkDeviceSize bufferSize;
     VkBuffer stagingBuffer;
