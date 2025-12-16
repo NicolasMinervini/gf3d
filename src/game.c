@@ -30,28 +30,32 @@ extern int __DEBUG;
 static int _done = 0;
 static Uint32 frame_delay = 33;
 static float fps = 0;
+static int game_level = 0;
 
 void parse_arguments(int argc,char *argv[]);
 void game_frame_delay();
+
+void main_level_init();
+void main_level_loop();
+void main_level_close();
+
+void landing_menu_init();
+void landing_menu_loop();
 
 void exitGame()
 {
     _done = 1;
 }
 
+Mesh* worldMesh;
+GFC_Matrix4 matrix4id;
+Texture* worldTexture;
+GFC_Vector3D lightPos;
+Sprite* HUD;
 
 int main(int argc,char *argv[])
 {
-    //local variables
-    //Sprite *bg;
-    Mesh *worldMesh;
-    //GFC_Matrix4 mat;
-    GFC_Matrix4 matrix4id;
-    Texture *worldTexture;
-    //GFC_Vector3D camPos = gfc_vector3d(0,0,0);
-    GFC_Vector3D lightPos = gfc_vector3d(0.0, -1.0, 0.0);
-    //GFC_Vector3D movePos;
-    //GFC_Vector3D lookDir;
+    lightPos = gfc_vector3d(0.0, -1.0, 0.0);
 
     //initializtion    
     parse_arguments(argc,argv);
@@ -77,12 +81,8 @@ int main(int argc,char *argv[])
 
     //game setup
     gfc_matrix4_identity(matrix4id);
-    //bg = gf2d_sprite_load_image("images/bg_flat.png");
-    worldMesh = gf3d_mesh_load_obj("models/plane50.obj");
-    worldTexture = gf3d_texture_load("images/ground.png");
-
-    player_spawn();
-
+    HUD = gf2d_sprite_load_image("images/hud.png");
+    
     gf2d_mouse_load("actors/mouse.actor");
     slog("beginning the main loop!");
     slog_sync();
@@ -93,53 +93,12 @@ int main(int argc,char *argv[])
         gf2d_mouse_update();
         gf2d_font_update();
 
-        /*
-        testRot = 0;
-        lookDir = gf3d_camera_get_direction();
-
-        if (gfc_input_command_held("walkforward")) {
-            movePos.x += moveSpeed * lookDir.x;
-            movePos.y += moveSpeed * lookDir.y;
+        if (game_level == 0) {
+            landing_menu_loop();
         }
-        if (gfc_input_command_held("walkback")) {
-            movePos.x -= moveSpeed * lookDir.x;
-            movePos.y -= moveSpeed * lookDir.y;
+        else if (game_level == 1) {
+            main_level_loop();
         }
-        if (gfc_input_command_held("walkleft")) {
-            //movePos.x += moveSpeed;
-            testRot += rotationSpeed;
-            gf3d_camera_yaw(rotationSpeed);
-        }
-        if (gfc_input_command_held("walkright")) {
-            //movePos.x -= moveSpeed;
-            testRot -= rotationSpeed;
-            gf3d_camera_yaw(-rotationSpeed);
-        }
-        gfc_matrix4_rotate_z(mat, mat, testRot);
-        gfc_matrix4_set_translate(mat, movePos);
-        */
-
-        gf3d_entity_think_all();
-        gf3d_entity_update_all();
-
-        //camera updates
-        //camPos = movePos;
-        //camPos.z = movePos.z + 2.25;
-        //gf3d_camera_set_position(camPos);
-
-        gf3d_camera_update_view();
-
-        gf3d_vgraphics_render_start();
-                //3D draws
-                gf3d_mesh_draw(worldMesh, matrix4id, GFC_COLOR_WHITE, worldTexture, lightPos, GFC_COLOR_WHITE);         //drawing the environment
-                gf3d_entity_draw_all();
-
-                //2D draws
-                //gf2d_sprite_draw_image(bg,gfc_vector2d(0,0));
-                gf2d_font_draw_line_tag("ALT+F4 to exit",FT_H1,GFC_COLOR_WHITE, gfc_vector2d(10,10));
-                gf2d_mouse_draw();
-        gf3d_vgraphics_render_end();
-        if (gfc_input_command_down("exit"))_done = 1; // exit condition
 
         slog_sync();
         game_frame_delay();
@@ -181,4 +140,78 @@ void game_frame_delay()
     fps = 1000.0/MAX(SDL_GetTicks() - then,0.001);
 //     slog("fps: %f",fps);
 }
+
+//#################### MAIN LEVEL ####################
+
+void main_level_init()
+{
+    gf3d_entity_system_init(1000);
+
+    game_level = 1;
+
+    slog("Initializing main level");
+    lightPos = gfc_vector3d(0.0, -1.0, 0.0);
+    worldMesh = gf3d_mesh_load_obj("models/plane50.obj");
+    worldTexture = gf3d_texture_load("images/ground.png");
+    HUD = gf2d_sprite_load_image("images/hud.png");
+
+    player_spawn();
+}
+void main_level_loop()
+{
+    gf3d_entity_think_all();
+
+    gf3d_camera_update_view();
+
+    gf3d_vgraphics_render_start();
+        //HUD draw, needs to be before entities update
+        gf2d_sprite_draw_image(HUD, gfc_vector2d(0, 0));
+
+        //moved update from right after think to here
+        gf3d_entity_update_all();
+
+        //3D draws
+        gf3d_mesh_draw(worldMesh, matrix4id, GFC_COLOR_WHITE, worldTexture, lightPos, GFC_COLOR_WHITE);         //drawing the environment
+        gf3d_entity_draw_all();
+
+        //2D draws
+        //gf2d_sprite_draw_image(bg,gfc_vector2d(0,0));
+        gf2d_font_draw_line_tag("ALT+F4 to return to main menu", FT_H2, GFC_COLOR_WHITE, gfc_vector2d(10, 10));
+        gf2d_mouse_draw();
+    gf3d_vgraphics_render_end();
+    if (gfc_input_command_down("exit")) {
+        main_level_close();
+        landing_menu_init();
+    }
+}
+void main_level_close()
+{
+    gf3d_entity_system_close();
+}
+
+//#################### MENU SCREEN ####################
+
+void landing_menu_init()
+{
+    slog("Initializing main menu");
+    game_level = 0;
+}
+void landing_menu_loop()
+{
+    gf3d_vgraphics_render_start();
+    gf2d_font_draw_line_tag("Tank Game", FT_Large, GFC_COLOR_WHITE, gfc_vector2d(20, 200));
+    gf2d_font_draw_line_tag("ENTER to play", FT_H1, GFC_COLOR_WHITE, gfc_vector2d(20, 300));
+    gf2d_font_draw_line_tag("ALT+F4 to exit", FT_H1, GFC_COLOR_WHITE, gfc_vector2d(20, 360));
+    gf2d_mouse_draw();
+    gf3d_vgraphics_render_end();
+    
+    if (gfc_input_command_down("exit"))_done = 1; // exit condition
+    if (gfc_input_command_pressed("enter")) 
+    {
+        //continue to main level
+        main_level_init();
+    }
+    
+}
+
 /*eol@eof*/
